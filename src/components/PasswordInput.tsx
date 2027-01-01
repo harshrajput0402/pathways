@@ -1,5 +1,6 @@
 "use client";
 
+// password
 import { useState, type ComponentPropsWithoutRef } from "react";
 
 export function PasswordInput(props: Omit<ComponentPropsWithoutRef<"input">, "type">) {
