@@ -1,12 +1,35 @@
-# Decisions
+# Technical Decisions — Pathways Connect
 
-- **Product interpretation:** Adapted the take-home’s public request/operations workflow to the supplied Pathways Connect vision. The public user is a student; requests cover career guidance, education planning, international pathways, skills development, employer/talent matching, and other support. Seeded providers represent career advisors/mentors. Employer accounts and a separate employer workflow are outside this first version.
-- **Account access:** Students submit requests without an account. Employees and admins sign in; only admins can create either role. No public staff registration exists. New staff get a one-time generated temporary password and must change it before entering the console.
-- **First administrator:** A one-time local CLI bootstrap prompts for a new admin email, name, and password. Credentials are not hardcoded or seeded. The bootstrap refuses to run once any account exists.
-- **Database configuration:** One server-only `DATABASE_URL` points to Neon PostgreSQL. SQL migrations, foreign keys, indexes, checks, and forced RLS are kept in the repository.
-- **Authorization:** Server routes perform authentication and role checks on every request. Transaction-local context is used by PostgreSQL RLS policies; public database access is never exposed. Status and assignment checks run under a row lock and audit events are written in the same transaction.
-- **UI:** Minimal monochrome styling, light mode initially, and a saved user-selectable dark mode. No component framework was added so the project remains small and easy to explain.
-- **Validation:** Zod schema shared by the client and request API; status transitions and advisor assignment policy have focused Vitest tests.
-- **AI disclosure:** AI assistance (Copilot SDK in VS Code) was used to scaffold and implement this project. The developer should review and be prepared to explain the code before submission.
-- **Time spent:** Record actual active development time here before delivering the take-home; it cannot be reliably inferred from generated files.
-- **Not completed in this workspace:** Live Vercel deployment and the requested walkthrough recording require the owner’s hosting/repository access and have not been claimed as complete.
+## Framework and database
+
+Next.js App Router with TypeScript keeps the UI and server routes in one project, reducing deployment and integration overhead. Neon PostgreSQL provides relational constraints, transactions and database-level access policies. Using `pg` and SQL migrations makes RLS and transaction behavior explicit, at the cost of writing SQL manually.
+
+## Authentication and authorization
+
+Database-backed opaque sessions avoid a separate authentication provider. Passwords are bcrypt-hashed and session tokens are stored as SHA-256 hashes. Staff accounts are admin-created, with mandatory first-login password changes. The trade-off is that the application must maintain its own session and password-management logic; self-service recovery is not included.
+
+## Database access
+
+Application transactions switch to the restricted `pathways_app` role rather than relying on the Neon owner role, which bypasses RLS. Session verification and transaction-local staff context support database policies alongside API authorization. The public tracking actor is limited to the matching reference, with only status returned by the API. Possession of the reference is not identity verification.
+
+## Request lifecycle and auditing
+
+Requests follow `new → contacted → matched → closed`. Closed requests are immutable with respect to status and assignment. Server-side validation, row locking and transactional audit writes protect workflow consistency. Seeded advisors represent providers in the assignment's terminology.
+
+## Scope and trade-offs
+
+Prioritized public intake, staff operations, access control and workflow rules. Added status counts, CSV export, reference tracking and light/dark mode. Students do not require accounts; staff registration is private. Employer matching is a service category, not a separate employer portal.
+
+Skipped or not included: duplicate detection, provider ranking, rate limiting/bot protection, calendar view, email notifications, self-service password recovery, employer/provider portals and Hindi UI translations. Rate limiting and stronger tracking access are priorities before public production use.
+
+## AI-tool usage
+
+AI assistance (ChatGPT) was used for project development guidance, documentation and walkthrough preparation. [Confirm and expand this disclosure with the actual coding, debugging, generation and review tasks performed using AI, and list any other tools used.]
+
+## Time spent
+
+[Replace with actual total hours and, optionally, a breakdown of implementation, testing, debugging and documentation.]
+
+## Verification and delivery
+
+[Record actual results of `npm test`, `npm run build`, manual workflow and RLS checks, and deployment status. Do not claim checks passed unless performed.]
