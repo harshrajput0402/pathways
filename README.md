@@ -1,70 +1,69 @@
 # Pathways Connect
 
-Pathways Connect is a student request intake page and a private operations console for coordinating career and education support.
+A student request intake application and private staff operations console for coordinating career and education support. Built for the Request Intake & Ops Console full-stack developer take-home assignment.
 
-## What is included
+## Submission links
 
-- Public student request form with schema validation, success reference, and failure state.
-- Staff sign-in, secure sessions, first-login password change, and admin-only account creation.
-- Staff request search, filters, pagination, status dashboard, advisor assignment, and activity timeline.
-- Student status tracking with a reference ID and CSV export of filtered requests.
-- Admin-initiated password resets and password visibility controls.
-- Server-enforced status transitions (`new → contacted → matched → closed`) and immutable closed requests.
-- PostgreSQL schema/migration, RLS policies, sample advisors/requests, and status/assignment rule tests.
-- Responsive black-and-white interface with a persistent light/dark toggle.
-- Loading feedback for navigation and common actions, with visible errors and retry options where available.
+- Repository: **[Github](https://github.com/harshrajput0402/pathways)**
+- Live deployment: **[Live](https://pathways-henna.vercel.app)**
+- [Video walkthrough](https://drive.google.com/file/d/1QQJMsEOkmEidfKWpqMwmay7H1A7TUvXW/view?usp=sharing)
 
+## Features
 
-Students do not need an account. There is no public employee/admin registration and no employer portal in this version. Employer/talent matching is one of the student request categories. Staff accounts are created by an administrator.
+- Public student request form with client/server schema validation, reference ID and error feedback.
+- Staff authentication, secure sessions, mandatory first-login password change, admin-only account creation and admin-initiated password resets.
+- Request dashboard with status counts, search, filters, pagination, advisor assignment and activity timeline.
+- Student status tracking by reference ID and CSV export of filtered requests.
+- Server-enforced lifecycle: `new → contacted → matched → closed`; closed requests cannot be reopened or reassigned.
+- PostgreSQL migrations, row-level security (RLS), sample advisors and requests, and rule tests.
+- Responsive black-and-white UI, persistent light/dark mode, password visibility controls, loading and error feedback.
+
+Students do not need accounts. There is no public staff registration or employer portal. Employer/talent matching is a request category.
+
+## Technology and architecture
+
+Next.js App Router, TypeScript, React Hook Form, Zod, Neon PostgreSQL, `pg` and bcrypt. Server routes own database access. SQL migrations are in `db/migrations`; setup and seed scripts are in `scripts`.
 
 ## Local setup
 
-Requirements: Node.js 20.9 or newer and npm. The `db:*` scripts read `.env.local` automatically; a `DATABASE_URL` already set in your terminal takes precedence.
+Requirements: Node.js 20.9+ and npm.
 
-1. Create a Neon PostgreSQL database and copy its connection string.
-2. Copy `.env.example` to `.env.local` and set **only** `DATABASE_URL` to the Neon connection string. Keep it server-side; never add it to a `NEXT_PUBLIC_*` variable or commit it.
-3. Install and initialize:
+1. Create a Neon PostgreSQL database and obtain its TLS-enabled connection string.
+2. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to the connection string. Never commit it or expose it through a `NEXT_PUBLIC_*` variable.
+3. Run:
 
-   ```sh
-   npm install
-   npm run db:migrate
-   npm run db:seed
-   npm run db:bootstrap-admin
-   npm run dev
-   ```
+```sh
+npm install
+npm run db:migrate
+npm run db:seed
+npm run db:bootstrap-admin
+npm run dev
+```
 
-4. Open `http://localhost:3000`. The bootstrap command securely prompts for the first admin email, name, and a new strong password (the password is not echoed in the terminal). Admins can add employee or admin accounts from **Staff accounts**. Their randomly generated temporary password is shown once; staff must set a new password at first sign-in.
+4. Open http://localhost:3000. The bootstrap command prompts for the initial admin email, name and strong password. It refuses to run if an account already exists.
 
-If a database has already been migrated, `db:migrate` safely reports that it is up to date. The sample seed script is idempotent.
+The database scripts load `.env.local` automatically; an existing terminal `DATABASE_URL` takes precedence. Migrations can be rerun safely and the sample seed is idempotent.
 
-After updating an existing installation, run `npm run db:migrate` to apply new migrations. Students can check their status at `/track` using their reference ID. Anyone with that ID can see the status, so it must be kept private; no other request details are returned. This is not identity verification, and the tracking endpoint has no rate limiting.
-
-Staff who forget their password must contact an administrator. Under **Staff accounts**, an admin can reset another active account and share its one-time temporary password privately. Resetting signs out existing sessions and requires a password change on the next sign-in. An administrator cannot reset their own account.
-
-In the request dashboard, apply filters before selecting **Download CSV**. The download includes every matching request, not just the current page; treat the file as confidential student data.
-
-## Environment
-
-| Variable | Purpose |
+| Environment variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | The single server-only Neon PostgreSQL connection string used by the app and setup scripts. |
+| `DATABASE_URL` | Single server-only Neon PostgreSQL connection string for the application and setup scripts. |
 
-Use a Neon connection string with TLS enabled. Configure the same value in the hosting provider’s server environment; do not expose it to browsers. The app does not need a separate auth provider or session-signing URL: session tokens are cryptographically random, stored as hashes in PostgreSQL, and sent only in an HTTP-only cookie.
+## Application usage
 
-## Architecture
+- `/request`: submit a student request without logging in.
+- `/track`: check status using the reference ID. Keep this ID private; it is not identity verification.
+- `/login`: staff sign-in.
+- `/console`: authenticated staff console.
 
-- Next.js App Router with TypeScript; React Hook Form and Zod validate student input in the browser, and the same schema is enforced by the API.
-- PostgreSQL via `pg`. SQL migrations live in `db/migrations`; bootstrap and sample data scripts live in `scripts`.
-- Server routes own all database access. Staff API routes verify the database-backed session and role on every call; role, identity, status, and assignment supplied by the browser are never trusted.
-- Passwords use bcrypt hashes. Staff sessions use opaque random tokens, SHA-256 token hashes in the database, expiration, `HttpOnly`, `SameSite=Lax`, and `Secure` cookies in production.
+Admins create staff accounts and privately share the temporary password shown once. Staff must change it at first login. Admins can reset another active account, invalidating its sessions; they cannot reset their own account. Apply dashboard filters before downloading CSV; the export includes all matching requests, not just the current page. Treat exports as confidential.
 
-## Access control and RLS
+## Access control and security
 
-All staff, request, advisor, assignment, and activity tables have PostgreSQL row-level security enabled and forced. Policies grant the public submission actor insert access only when the inserted status is `new`. A separate tracking actor can read the row matching the supplied reference ID; the tracking API returns only its status.
+Passwords are bcrypt-hashed. Sessions use random opaque tokens with SHA-256 hashes stored in PostgreSQL, expiration and HttpOnly, SameSite=Lax cookies (Secure in production). Staff APIs verify sessions and roles on every call and do not trust browser-supplied identity, role, status or assignment.
 
-For staff requests, the server first verifies the session, then sets transaction-local staff ID and role values before issuing parameterized SQL. RLS permits staff reads/writes only for authenticated admin/employee contexts; staff-account creation is admin-only in both the API and database policy. The status/assignment handler locks the request row, checks the transition and advisor state server-side, then records all changes in the same transaction. Neon's owner role bypasses row security, so every app transaction first runs `SET LOCAL ROLE pathways_app`, a restricted role created by migration `002`. The setup scripts run as the owner. Keep the Neon credential private.
+RLS is enabled and forced on staff, request, advisor, assignment and activity tables. Public submission can insert only new requests. A separate tracking actor can read the matching reference row; the API returns only status. Staff transactions set transaction-local identity and role after session verification. Admin-only account creation is enforced in API and database policy.
 
-The initial-admin command uses a narrowly scoped transaction actor and refuses to bootstrap if an account already exists. The command should be run only by a trusted operator.
+Because the Neon owner bypasses RLS, application transactions use `SET LOCAL ROLE pathways_app`, created by migration `002`. Setup scripts use the owner role. The status/assignment handler locks the request row, validates rules and records changes atomically using parameterized SQL. The initial admin bootstrap uses a narrowly scoped actor.
 
 ## Tests and checks
 
@@ -73,21 +72,24 @@ npm test
 npm run build
 ```
 
-Tests cover allowed and forbidden status transitions, active-provider requirements, closed/matched assignment rules, and CSV escaping.
+Tests cover allowed and forbidden transitions, active-provider requirements, closed/matched assignment rules and CSV escaping. Run both commands before submission.
 
-## Deploy to Vercel
+## Deployment (Vercel)
 
-1. Push this project to your own Git repository.
-2. Import it into Vercel and set the one `DATABASE_URL` environment variable for Production (and Preview only if you intend preview deployments to use that database).
-3. Run `npm run db:migrate`, `npm run db:seed`, and `npm run db:bootstrap-admin` from a trusted local terminal pointed at the same Neon database.
-4. Deploy and verify `/request`, `/login`, and the protected `/console` route.
+1. Push the repository to GitHub and import it into Vercel.
+2. Configure the server-only `DATABASE_URL` for production (and preview only if intended).
+3. From a trusted local terminal pointed at the target database, run migrations, seed and initial-admin bootstrap using the commands above.
+4. Deploy and verify `/request`, `/login`, `/track` and protected `/console`.
 
-This workspace does not contain a connected Vercel account or repository remote, so a live deployment URL and walkthrough recording still need to be created by the project owner. Do not use shared demo passwords in production; bootstrap with a new strong password and share one-time staff passwords only through a private channel.
+Do not share production credentials in the README or recording.
 
 ## Known limitations
 
-- Email invitations/notifications, self-service password recovery, employer accounts, provider self-service, rate limiting, and automated duplicate detection are not included.
-- Advisors are sample seed records; update them with real, consented staff data before using real student requests.
-- The default UI is English; English/Hindi is captured as a student preference, but Hindi UI translations are not included.
-- Request deletion and account disabling are deliberately not exposed in the console.
-- Capture and link the requested 3–5 minute product walkthrough before final submission.
+- No email invitations/notifications, self-service password recovery, employer accounts or provider self-service.
+- No rate limiting (including tracking), duplicate detection or provider ranking.
+- Advisors are sample seed records; replace them with consented real data before production use.
+- English UI; English/Hindi is captured as a preference, not a UI translation.
+- Request deletion and account disabling are not exposed in the console.
+- Reference-ID tracking is possession-based, not identity verification.
+
+See [DECISIONS.md](DECISIONS.md) for design trade-offs and AI usage.
