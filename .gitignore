@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+dist
+.env
+.env.*
+!.env.example
+coverage
+*.tsbuildinfo
+npm-debug.log*
+harsh.md
+INTERVIEW_AND_DEPLOYMENT.md
