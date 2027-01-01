@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withActor } from "@/lib/db";
 import { jsonError, sameOrigin } from "@/lib/http";
 
+// app/api/track/route.js
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError("Request origin could not be verified.", 403);
   let body: unknown;

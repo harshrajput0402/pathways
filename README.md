@@ -14,7 +14,6 @@ Pathways Connect is a student request intake page and a private operations conso
 - Responsive black-and-white interface with a persistent light/dark toggle.
 - Loading feedback for navigation and common actions, with visible errors and retry options where available.
 
-For interview explanations and a step-by-step deployment guide, see [INTERVIEW_AND_DEPLOYMENT.md](./INTERVIEW_AND_DEPLOYMENT.md).
 
 Students do not need an account. There is no public employee/admin registration and no employer portal in this version. Employer/talent matching is one of the student request categories. Staff accounts are created by an administrator.
 

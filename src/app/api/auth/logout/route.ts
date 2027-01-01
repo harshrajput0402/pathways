@@ -5,6 +5,7 @@ import { withActor } from "@/lib/db";
 import { jsonError, sameOrigin } from "@/lib/http";
 import { cookies } from "next/headers";
 
+// logout here 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError("Request origin could not be verified.", 403);
   const token = (await cookies()).get(SESSION_COOKIE)?.value;

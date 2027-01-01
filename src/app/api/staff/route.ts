@@ -6,6 +6,7 @@ import { withStaff } from "@/lib/db";
 import { jsonError, sameOrigin, validationError } from "@/lib/http";
 import { createStaffSchema } from "@/lib/validation";
 
+// // app/api/staff 
 export async function GET() {
   const auth = await requireStaff();
   if (auth.response) return auth.response;
